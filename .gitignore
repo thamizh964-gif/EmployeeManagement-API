@@ -1,0 +1,23 @@
+
+# Build folders
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Publish files
+publish/
+artifacts/
+
+# Logs
+*.log
+
+# NuGet
+packages/
+
+# Environment and secrets
+appsettings.Development.json
+.env
