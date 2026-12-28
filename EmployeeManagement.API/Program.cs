@@ -4,6 +4,7 @@ using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.Repositories;
 using EmployeeManagement.API.Services;
 using EmployeeManagement.API.Mapper;
+using EmployeeManagement.API.Interfaces;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -27,10 +28,17 @@ builder.Services.AddScoped<IEmployeeRepository, EmployeeRepositories>();
 // Dependency Injection - Employee Service
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
+// Dependency Injection - Department Repository
+builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+
+// Dependency Injection - Department Service
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+
 // AutoMapper Configuration
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<EmployeeMapper>();
+    cfg.AddProfile<DepartmentMapper>();
 });
 
 // Swagger Configuration
