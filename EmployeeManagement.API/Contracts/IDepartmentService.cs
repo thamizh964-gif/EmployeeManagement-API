@@ -17,7 +17,7 @@ namespace EmployeeManagement.API.Interfaces
 
         Task<DepartmentDTO?> GetById(int id);
 
-        Task<IEnumerable<DepartmentDTO>> GetPaged(
+        Task<PagedResultDto<DepartmentDTO>> GetPaged(
             string? code,
             string? name,
             bool? isActive,

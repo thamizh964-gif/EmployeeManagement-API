@@ -1,5 +1,6 @@
-﻿using EntitiesEmployeeManagement.API.Entities;
-
+﻿
+using EntitiesEmployeeManagement.API.Entities;
+using EmployeeManagement.API.DTO;
 
 namespace EmployeeManagement.API.Interfaces
 {
@@ -15,7 +16,7 @@ namespace EmployeeManagement.API.Interfaces
 
         Task<Department?> GetById(int id);
 
-        Task<IEnumerable<Department>> GetPaged(
+        Task<PagedResultDto<Department>> GetPaged(
             string? code,
             string? name,
             bool? isActive,

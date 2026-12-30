@@ -1,4 +1,5 @@
 ﻿using EmployeeManagement.API.Entities;
+using EntitiesEmployeeManagement.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeManagement.API.Data
@@ -9,6 +10,8 @@ namespace EmployeeManagement.API.Data
            : base(options) { }
 
         public DbSet<Employee> Employee { get; set; }
+
+        public DbSet<Department> Department { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

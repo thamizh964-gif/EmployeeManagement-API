@@ -1,11 +1,10 @@
 
-using EmployeeManagement.API.Data;
 using EmployeeManagement.API.Contracts;
+using EmployeeManagement.API.Data;
+using EmployeeManagement.API.Interfaces;
+using EmployeeManagement.API.Mapper;
 using EmployeeManagement.API.Repositories;
 using EmployeeManagement.API.Services;
-using EmployeeManagement.API.Mapper;
-using EmployeeManagement.API.Interfaces;
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -22,16 +21,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Dependency Injection - Employee Repository
+// Employee Dependency Injection
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepositories>();
-
-// Dependency Injection - Employee Service
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
-// Dependency Injection - Department Repository
+// Department Dependency Injection
 builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
-
-// Dependency Injection - Department Service
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 
 // AutoMapper Configuration

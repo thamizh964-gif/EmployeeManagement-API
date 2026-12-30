@@ -30,7 +30,8 @@ namespace EmployeeManagement.API.Controllers
                 {
                     Success = true,
                     Message = "Employees retrieved successfully",
-                    Data = data
+                    Data = data,
+                    TotalRecords = data.Count()
                 });
             }
             catch (Exception ex)
