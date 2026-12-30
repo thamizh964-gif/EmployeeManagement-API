@@ -47,7 +47,12 @@ namespace EmployeeManagement.API.Repositories
         // UPDATE EMPLOYEE
         public async Task<bool> UpdateAsync(Employee employee)
         {
-            var affectedRows = await _dbContext.Database.ExecuteSqlRawAsync(
+            var resultParameter = new SqlParameter("@Result", SqlDbType.Bit)
+            {
+                Direction = ParameterDirection.Output
+            };
+
+            await _dbContext.Database.ExecuteSqlRawAsync(
                 @"EXEC sp_Employee_Update
                     @Id,
                     @Code,
@@ -58,7 +63,8 @@ namespace EmployeeManagement.API.Repositories
                     @JoiningDate,
                     @DepartmentId,
                     @IsActive,
-                    @UpdatedBy",
+                    @UpdatedBy,
+                    @Result OUTPUT",
                 new SqlParameter("@Id", employee.Id),
                 new SqlParameter("@Code", employee.Code),
                 new SqlParameter("@Name", employee.Name),
@@ -68,10 +74,12 @@ namespace EmployeeManagement.API.Repositories
                 new SqlParameter("@JoiningDate", employee.JoiningDate),
                 new SqlParameter("@DepartmentId", employee.DepartmentId),
                 new SqlParameter("@IsActive", employee.IsActive),
-                new SqlParameter("@UpdatedBy", (object?)employee.UpdatedBy ?? DBNull.Value)
+                new SqlParameter("@UpdatedBy", (object?)employee.UpdatedBy ?? DBNull.Value),
+                resultParameter
             );
 
-            return affectedRows > 0;
+            return resultParameter.Value != DBNull.Value &&
+                   Convert.ToBoolean(resultParameter.Value);
         }
 
         // GET EMPLOYEE BY ID
