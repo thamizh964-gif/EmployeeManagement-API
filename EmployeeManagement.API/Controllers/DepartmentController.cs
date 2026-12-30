@@ -1,4 +1,5 @@
-﻿using EmployeeManagement.API.Contracts;
+﻿
+using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.DTO;
 using EmployeeManagement.API.Interfaces;
 using EmployeeManagement.API.Models;
@@ -210,7 +211,7 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 6. GetAllPaged
+        // 6. GetPaged
         [HttpGet("GetPaged")]
         public async Task<IActionResult> GetPaged(
             string? code,
@@ -238,8 +239,8 @@ namespace EmployeeManagement.API.Controllers
                 {
                     Success = true,
                     Message = "Departments retrieved successfully",
-                    Data = result,
-                    TotalRecords = result.Count()
+                    Data = result.Data,
+                    TotalRecords = result.TotalRecords
                 });
             }
             catch (Exception ex)

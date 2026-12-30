@@ -1,115 +1,185 @@
 ﻿
-using Dapper;
-using EmployeeManagement.API.Entities;
+using EmployeeManagement.API.Data;
+using EmployeeManagement.API.DTO;
 using EmployeeManagement.API.Interfaces;
 using EntitiesEmployeeManagement.API.Entities;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.Data;
 
 namespace EmployeeManagement.API.Repositories
 {
     public class DepartmentRepository : IDepartmentRepository
     {
-        private readonly IConfiguration _configuration;
+        private readonly AppDbContext _dbContext;
 
-        public DepartmentRepository(IConfiguration configuration)
+        public DepartmentRepository(AppDbContext dbContext)
         {
-            _configuration = configuration;
+            _dbContext = dbContext;
         }
-
-        private IDbConnection Connection =>
-            new SqlConnection(
-                _configuration.GetConnectionString("DefaultConnection"));
 
         // Insert
         public async Task<int> Insert(Department department)
         {
-            using var db = Connection;
+            var connection = _dbContext.Database.GetDbConnection();
 
-            return await db.ExecuteScalarAsync<int>(
-                "sp_Department_insert",
-                new
-                {
-                    department.Code,
-                    department.Name,
-                    department.Description,
-                    department.CreatedBy
-                },
-                commandType: CommandType.StoredProcedure);
+            bool shouldClose = connection.State != ConnectionState.Open;
+
+            if (shouldClose)
+                await connection.OpenAsync();
+
+            try
+            {
+                await using var command = connection.CreateCommand();
+
+                command.CommandText = "sp_Department_insert";
+                command.CommandType = CommandType.StoredProcedure;
+
+                command.Parameters.Add(new SqlParameter("@Code", department.Code));
+                command.Parameters.Add(new SqlParameter("@Name", department.Name));
+                command.Parameters.Add(new SqlParameter(
+                    "@Description", (object?)department.Description ?? DBNull.Value));
+                command.Parameters.Add(new SqlParameter("@CreatedBy", department.CreatedBy));
+
+                var result = await command.ExecuteScalarAsync();
+
+                return Convert.ToInt32(result);
+            }
+            finally
+            {
+                if (shouldClose)
+                    await connection.CloseAsync();
+            }
         }
 
         // Update
         public async Task<int> Update(int id, Department department)
         {
-            using var db = Connection;
+            var parameters = new[]
+            {
+                new SqlParameter("@Id", id),
+                new SqlParameter("@Code", department.Code),
+                new SqlParameter("@Name", department.Name),
+                new SqlParameter("@Description",
+                    (object?)department.Description ?? DBNull.Value),
+                new SqlParameter("@IsActive", department.IsActive),
+                new SqlParameter("@UpdatedBy",
+                    (object?)department.UpdatedBy ?? DBNull.Value)
+            };
 
-            return await db.ExecuteAsync(
-                "sp_Department_Update",
-                new
-                {
-                    Id = id,
-                    department.Code,
-                    department.Name,
-                    department.Description,
-                    department.IsActive,
-                    department.UpdatedBy
-                },
-                commandType: CommandType.StoredProcedure);
+            return await _dbContext.Database.ExecuteSqlRawAsync(
+                "EXEC sp_Department_Update @Id, @Code, @Name, @Description, @IsActive, @UpdatedBy",
+                parameters);
         }
 
         // Delete
         public async Task<int> Delete(int id)
         {
-            using var db = Connection;
+            var parameter = new SqlParameter("@Id", id);
 
-            return await db.ExecuteAsync(
-                "sp_Department_Delete",
-                new { Id = id },
-                commandType: CommandType.StoredProcedure);
+            return await _dbContext.Database.ExecuteSqlRawAsync(
+                "EXEC sp_Department_Delete @Id",
+                parameter);
         }
 
         // GetAll
         public async Task<IEnumerable<Department>> GetAll()
         {
-            using var db = Connection;
-
-            return await db.QueryAsync<Department>(
-                "sp_Department_GetAll",
-                commandType: CommandType.StoredProcedure);
+            return await _dbContext.Department
+                .FromSqlRaw("EXEC sp_Department_GetAll")
+                .AsNoTracking()
+                .ToListAsync();
         }
+
 
         // GetById
         public async Task<Department?> GetById(int id)
         {
-            using var db = Connection;
+            var parameter = new SqlParameter("@Id", id);
 
-            return await db.QueryFirstOrDefaultAsync<Department>(
-                "sp_Department_GetById",
-                new { Id = id },
-                commandType: CommandType.StoredProcedure);
+            var departments = await _dbContext.Department
+                .FromSqlRaw("EXEC sp_Department_GetById @Id", parameter)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return departments.FirstOrDefault();
         }
 
+
         // GetPaged
-        public async Task<IEnumerable<Department>> GetPaged(
+        public async Task<PagedResultDto<Department>> GetPaged(
             string? code,
             string? name,
             bool? isActive,
             int pageNumber,
             int pageSize)
         {
-            using var db = Connection;
+            var result = new PagedResultDto<Department>();
+            var departments = new List<Department>();
 
-            return await db.QueryAsync<Department>(
-                "sp_Department_GetPaged",
-                new
+            var connection = _dbContext.Database.GetDbConnection();
+
+            bool shouldClose = connection.State != ConnectionState.Open;
+
+            if (shouldClose)
+                await connection.OpenAsync();
+
+            try
+            {
+                await using var command = connection.CreateCommand();
+
+                command.CommandText = "sp_Department_GetPaged";
+                command.CommandType = CommandType.StoredProcedure;
+
+                command.Parameters.Add(new SqlParameter(
+                    "@Code", (object?)code ?? DBNull.Value));
+
+                command.Parameters.Add(new SqlParameter(
+                    "@Name", (object?)name ?? DBNull.Value));
+
+                command.Parameters.Add(new SqlParameter(
+                    "@IsActive", (object?)isActive ?? DBNull.Value));
+
+                command.Parameters.Add(new SqlParameter(
+                    "@PageNumber", pageNumber));
+
+                command.Parameters.Add(new SqlParameter(
+                    "@PageSize", pageSize));
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                while (await reader.ReadAsync())
                 {
-                    Code = code,
-                    Name = name,
-                    IsActive = isActive,
-                    PageNumber = pageNumber,
-                    PageSize = pageSize
-                },
-                commandType: CommandType.StoredProcedure);
+                    var department = new Department
+                    {
+                        Id = reader.GetInt32(0),
+                        Code = reader.GetString(1),
+                        Name = reader.GetString(2),
+                        Description = reader.IsDBNull(3)
+                            ? null : reader.GetString(3),
+                        IsActive = reader.GetBoolean(4),
+                        CreatedBy = reader.GetString(5),
+                        CreatedDate = reader.GetDateTime(6),
+                        UpdatedBy = reader.IsDBNull(7)
+                            ? null : reader.GetString(7),
+                        UpdatedDate = reader.IsDBNull(8)
+                            ? null : reader.GetDateTime(8)
+                    };
+
+                    result.TotalRecords = reader.GetInt32(9);
+
+                    departments.Add(department);
+                }
+
+                result.Data = departments;
+
+                return result;
+            }
+            finally
+            {
+                if (shouldClose)
+                    await connection.CloseAsync();
+            }
         }
     }
 }

@@ -1,6 +1,5 @@
 ﻿
 using AutoMapper;
-using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.DTO;
 using EmployeeManagement.API.Entities;
 using EmployeeManagement.API.Interfaces;
@@ -36,17 +35,13 @@ namespace EmployeeManagement.API.Services
         {
             var department = _mapper.Map<Department>(departmentDTO);
 
-            var result = await _repository.Update(id, department);
-
-            return result;
+            return await _repository.Update(id, department);
         }
 
         // Delete
         public async Task<int> Delete(int id)
         {
-            var result = await _repository.Delete(id);
-
-            return result;
+            return await _repository.Delete(id);
         }
 
         // GetAll
@@ -66,21 +61,25 @@ namespace EmployeeManagement.API.Services
         }
 
         // GetPaged
-        public async Task<IEnumerable<DepartmentDTO>> GetPaged(
+        public async Task<PagedResultDto<DepartmentDTO>> GetPaged(
             string? code,
             string? name,
             bool? isActive,
             int pageNumber,
             int pageSize)
         {
-            var departments = await _repository.GetPaged(
+            var result = await _repository.GetPaged(
                 code,
                 name,
                 isActive,
                 pageNumber,
                 pageSize);
 
-            return _mapper.Map<IEnumerable<DepartmentDTO>>(departments);
+            return new PagedResultDto<DepartmentDTO>
+            {
+                Data = _mapper.Map<IEnumerable<DepartmentDTO>>(result.Data),
+                TotalRecords = result.TotalRecords
+            };
         }
     }
 }
