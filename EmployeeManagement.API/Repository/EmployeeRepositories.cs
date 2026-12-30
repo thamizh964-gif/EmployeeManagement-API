@@ -43,7 +43,6 @@ namespace EmployeeManagement.API.Repositories
 
             return result;
         }
-
         // UPDATE EMPLOYEE
         public async Task<bool> UpdateAsync(Employee employee)
         {
