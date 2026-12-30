@@ -192,7 +192,7 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        [HttpGet("GetAllPaged")]
+        [HttpGet("GetPaged")]
         public async Task<IActionResult> GetAllPaged(
             string? Code,
             string? Name,
