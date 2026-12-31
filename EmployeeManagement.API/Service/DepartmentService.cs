@@ -1,9 +1,8 @@
 ﻿
 using AutoMapper;
+using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.DTO;
 using EmployeeManagement.API.Entities;
-using EmployeeManagement.API.Interfaces;
-using EntitiesEmployeeManagement.API.Entities;
 
 namespace EmployeeManagement.API.Services
 {
@@ -20,55 +19,55 @@ namespace EmployeeManagement.API.Services
             _mapper = mapper;
         }
 
-        // Insert
-        public async Task<int> Insert(DepartmentDTO departmentDTO)
+        // ADD DEPARTMENT
+        public async Task<int> AddAsync(DepartmentDTO dto)
         {
-            var department = _mapper.Map<Department>(departmentDTO);
+            var entity = _mapper.Map<Department>(dto);
 
-            return await _repository.Insert(department);
+            return await _repository.AddAsync(entity);
         }
 
-        // Update
-        public async Task<int> Update(
-            int id,
-            DepartmentDTO departmentDTO)
+        // GET ALL DEPARTMENTS
+        public async Task<IEnumerable<DepartmentDTO>> GetAllAsync()
         {
-            var department = _mapper.Map<Department>(departmentDTO);
+            var items = await _repository.GetAllAsync();
 
-            return await _repository.Update(id, department);
+            return _mapper.Map<IEnumerable<DepartmentDTO>>(items);
         }
 
-        // Delete
-        public async Task<int> Delete(int id)
+        // GET DEPARTMENT BY ID
+        public async Task<DepartmentDTO?> GetByIdAsync(int departmentId)
         {
-            return await _repository.Delete(id);
+            var item = await _repository.GetByIdAsync(departmentId);
+
+            return item == null
+                ? null
+                : _mapper.Map<DepartmentDTO>(item);
         }
 
-        // GetAll
-        public async Task<IEnumerable<DepartmentDTO>> GetAll()
+        // UPDATE DEPARTMENT
+        public async Task<bool> UpdateAsync(DepartmentDTO dto)
         {
-            var departments = await _repository.GetAll();
+            var entity = _mapper.Map<Department>(dto);
 
-            return _mapper.Map<IEnumerable<DepartmentDTO>>(departments);
+            return await _repository.UpdateAsync(entity);
         }
 
-        // GetById
-        public async Task<DepartmentDTO?> GetById(int id)
+        // DELETE DEPARTMENT
+        public async Task<bool> DeleteAsync(int departmentId)
         {
-            var department = await _repository.GetById(id);
-
-            return _mapper.Map<DepartmentDTO?>(department);
+            return await _repository.DeleteAsync(departmentId);
         }
 
-        // GetPaged
-        public async Task<PagedResultDto<DepartmentDTO>> GetPaged(
+        // GET PAGED DEPARTMENTS
+        public async Task<PagedResultDto<DepartmentDTO>> GetAllPagedAsync(
             string? code,
             string? name,
             bool? isActive,
             int pageNumber,
             int pageSize)
         {
-            var result = await _repository.GetPaged(
+            var result = await _repository.GetAllPagedAsync(
                 code,
                 name,
                 isActive,

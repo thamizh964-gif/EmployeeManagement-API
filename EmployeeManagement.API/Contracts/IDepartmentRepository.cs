@@ -1,22 +1,21 @@
-﻿
-using EntitiesEmployeeManagement.API.Entities;
-using EmployeeManagement.API.DTO;
+﻿using EmployeeManagement.API.DTO;
+using EmployeeManagement.API.Entities;
 
-namespace EmployeeManagement.API.Interfaces
+namespace EmployeeManagement.API.Contracts
 {
     public interface IDepartmentRepository
     {
-        Task<int> Insert(Department department);
+        Task<int> AddAsync(Department department);
 
-        Task<int> Update(int id, Department department);
+        Task<IEnumerable<Department>> GetAllAsync();
 
-        Task<int> Delete(int id);
+        Task<Department?> GetByIdAsync(int departmentId);
 
-        Task<IEnumerable<Department>> GetAll();
+        Task<bool> UpdateAsync(Department department);
 
-        Task<Department?> GetById(int id);
+        Task<bool> DeleteAsync(int departmentId);
 
-        Task<PagedResultDto<Department>> GetPaged(
+        Task<PagedResultDto<Department>> GetAllPagedAsync(
             string? code,
             string? name,
             bool? isActive,

@@ -1,7 +1,6 @@
 
 using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.Data;
-using EmployeeManagement.API.Interfaces;
 using EmployeeManagement.API.Mapper;
 using EmployeeManagement.API.Repositories;
 using EmployeeManagement.API.Services;
@@ -26,7 +25,7 @@ builder.Services.AddScoped<IEmployeeRepository, EmployeeRepositories>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 
 // Department Dependency Injection
-builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+builder.Services.AddScoped<IDepartmentRepository, DepartmentRepositories>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 
 // AutoMapper Configuration

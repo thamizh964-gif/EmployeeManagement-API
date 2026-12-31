@@ -1,5 +1,4 @@
 ﻿using EmployeeManagement.API.Entities;
-using EntitiesEmployeeManagement.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeManagement.API.Data

@@ -21,37 +21,45 @@ namespace EmployeeManagement.API.Repositories
         // INSERT EMPLOYEE
         public async Task<int> AddAsync(Employee employee)
         {
-            var result = await _dbContext.Database.ExecuteSqlRawAsync(
-                @"EXEC sp_Employee_Insert
-                    @Code,
-                    @Name,
-                    @Email,
-                    @Mobile,
-                    @Salary,
-                    @JoiningDate,
-                    @DepartmentId,
-                    @CreatedBy",
-                new SqlParameter("@Code", employee.Code),
-                new SqlParameter("@Name", employee.Name),
-                new SqlParameter("@Email", employee.Email),
-                new SqlParameter("@Mobile", (object?)employee.Mobile ?? DBNull.Value),
-                new SqlParameter("@Salary", employee.Salary),
-                new SqlParameter("@JoiningDate", employee.JoiningDate),
-                new SqlParameter("@DepartmentId", employee.DepartmentId),
-                new SqlParameter("@CreatedBy", employee.CreatedBy)
-            );
+            var connection = _dbContext.Database.GetDbConnection();
 
-            return result;
+            bool shouldClose = connection.State != ConnectionState.Open;
+
+            if (shouldClose)
+                await connection.OpenAsync();
+
+            try
+            {
+                await using var command = connection.CreateCommand();
+
+                command.CommandText = "sp_Employee_Insert";
+                command.CommandType = CommandType.StoredProcedure;
+
+                command.Parameters.Add(new SqlParameter("@Code", employee.Code));
+                command.Parameters.Add(new SqlParameter("@Name", employee.Name));
+                command.Parameters.Add(new SqlParameter("@Email", employee.Email));
+                command.Parameters.Add(new SqlParameter(
+                    "@Mobile", (object?)employee.Mobile ?? DBNull.Value));
+                command.Parameters.Add(new SqlParameter("@Salary", employee.Salary));
+                command.Parameters.Add(new SqlParameter("@JoiningDate", employee.JoiningDate));
+                command.Parameters.Add(new SqlParameter("@DepartmentId", employee.DepartmentId));
+                command.Parameters.Add(new SqlParameter("@CreatedBy", employee.CreatedBy));
+
+                var result = await command.ExecuteScalarAsync();
+
+                return Convert.ToInt32(result);
+            }
+            finally
+            {
+                if (shouldClose)
+                    await connection.CloseAsync();
+            }
         }
+
         // UPDATE EMPLOYEE
         public async Task<bool> UpdateAsync(Employee employee)
         {
-            var resultParameter = new SqlParameter("@Result", SqlDbType.Bit)
-            {
-                Direction = ParameterDirection.Output
-            };
-
-            await _dbContext.Database.ExecuteSqlRawAsync(
+            var affectedRows = await _dbContext.Database.ExecuteSqlRawAsync(
                 @"EXEC sp_Employee_Update
             @Id,
             @Code,
@@ -62,8 +70,7 @@ namespace EmployeeManagement.API.Repositories
             @JoiningDate,
             @DepartmentId,
             @IsActive,
-            @UpdatedBy,
-            @Result OUTPUT",
+            @UpdatedBy",
                 new SqlParameter("@Id", employee.Id),
                 new SqlParameter("@Code", employee.Code),
                 new SqlParameter("@Name", employee.Name),
@@ -73,12 +80,10 @@ namespace EmployeeManagement.API.Repositories
                 new SqlParameter("@JoiningDate", employee.JoiningDate),
                 new SqlParameter("@DepartmentId", employee.DepartmentId),
                 new SqlParameter("@IsActive", employee.IsActive),
-                new SqlParameter("@UpdatedBy", (object?)employee.UpdatedBy ?? DBNull.Value),
-                resultParameter
+                new SqlParameter("@UpdatedBy", (object?)employee.UpdatedBy ?? DBNull.Value)
             );
 
-            return resultParameter.Value != DBNull.Value &&
-                   Convert.ToBoolean(resultParameter.Value);
+            return affectedRows > 0;
         }
 
         // GET EMPLOYEE BY ID
@@ -152,9 +157,6 @@ namespace EmployeeManagement.API.Repositories
                     new SqlParameter("@DepartmentId", (object?)departmentId ?? DBNull.Value));
 
                 command.Parameters.Add(
-                    new SqlParameter("@IsActive", (object?)isActive ?? DBNull.Value));
-
-                command.Parameters.Add(
                     new SqlParameter("@PageNumber", pageNumber));
 
                 command.Parameters.Add(
@@ -163,8 +165,8 @@ namespace EmployeeManagement.API.Repositories
                 using var reader = await command.ExecuteReaderAsync();
 
                 var employees = new List<Employee>();
+                int totalRecords = 0;
 
-                // FIRST RESULT SET - EMPLOYEE DETAILS
                 while (await reader.ReadAsync())
                 {
                     employees.Add(new Employee
@@ -177,34 +179,24 @@ namespace EmployeeManagement.API.Repositories
                         Salary = reader.GetDecimal(5),
                         JoiningDate = reader.GetDateTime(6),
                         DepartmentId = reader.GetInt32(7),
-                        IsActive = reader.GetBoolean(9),
-                        CreatedBy = reader.IsDBNull(10)
-                            ? string.Empty
-                            : reader.GetString(10),
-                        CreatedDate = reader.GetDateTime(11),
-                        UpdatedBy = reader.IsDBNull(12)
+                        IsActive = reader.GetBoolean(8),
+                        CreatedBy = reader.GetString(9),
+                        CreatedDate = reader.GetDateTime(10),
+                        UpdatedBy = reader.IsDBNull(11)
                             ? null
-                            : reader.GetString(12),
-                        UpdatedDate = reader.IsDBNull(13)
+                            : reader.GetString(11),
+                        UpdatedDate = reader.IsDBNull(12)
                             ? null
-                            : reader.GetDateTime(13)
+                            : reader.GetDateTime(12)
                     });
-                }
 
-                // SECOND RESULT SET - TOTAL COUNT
-                await reader.NextResultAsync();
-
-                int totalCount = 0;
-
-                if (await reader.ReadAsync())
-                {
-                    totalCount = reader.GetInt32(0);
+                    totalRecords = reader.GetInt32(13);
                 }
 
                 return new PagedResultDto<Employee>
                 {
                     Data = employees,
-                    TotalRecords = totalCount
+                    TotalRecords = totalRecords
                 };
             }
             finally
