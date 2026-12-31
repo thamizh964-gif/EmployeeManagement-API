@@ -1,25 +1,25 @@
 ﻿
+using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.Data;
 using EmployeeManagement.API.DTO;
-using EmployeeManagement.API.Interfaces;
-using EntitiesEmployeeManagement.API.Entities;
+using EmployeeManagement.API.Entities;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
 namespace EmployeeManagement.API.Repositories
 {
-    public class DepartmentRepository : IDepartmentRepository
+    public class DepartmentRepositories : IDepartmentRepository
     {
         private readonly AppDbContext _dbContext;
 
-        public DepartmentRepository(AppDbContext dbContext)
+        public DepartmentRepositories(AppDbContext dbContext)
         {
             _dbContext = dbContext;
         }
 
         // Insert
-        public async Task<int> Insert(Department department)
+        public async Task<int> AddAsync(Department department)
         {
             var connection = _dbContext.Database.GetDbConnection();
 
@@ -32,7 +32,7 @@ namespace EmployeeManagement.API.Repositories
             {
                 await using var command = connection.CreateCommand();
 
-                command.CommandText = "sp_Department_insert";
+                command.CommandText = "sp_Department_Insert";
                 command.CommandType = CommandType.StoredProcedure;
 
                 command.Parameters.Add(new SqlParameter("@Code", department.Code));
@@ -53,11 +53,17 @@ namespace EmployeeManagement.API.Repositories
         }
 
         // Update
-        public async Task<int> Update(int id, Department department)
+        public async Task<bool> UpdateAsync(Department department)
         {
-            var parameters = new[]
-            {
-                new SqlParameter("@Id", id),
+            var affectedRows = await _dbContext.Database.ExecuteSqlRawAsync(
+                @"EXEC sp_Department_Update 
+            @Id,
+            @Code,
+            @Name,
+            @Description,
+            @IsActive,
+            @UpdatedBy",
+                new SqlParameter("@Id", department.Id),
                 new SqlParameter("@Code", department.Code),
                 new SqlParameter("@Name", department.Name),
                 new SqlParameter("@Description",
@@ -65,25 +71,25 @@ namespace EmployeeManagement.API.Repositories
                 new SqlParameter("@IsActive", department.IsActive),
                 new SqlParameter("@UpdatedBy",
                     (object?)department.UpdatedBy ?? DBNull.Value)
-            };
+            );
 
-            return await _dbContext.Database.ExecuteSqlRawAsync(
-                "EXEC sp_Department_Update @Id, @Code, @Name, @Description, @IsActive, @UpdatedBy",
-                parameters);
+            return affectedRows > 0;
         }
 
         // Delete
-        public async Task<int> Delete(int id)
+        public async Task<bool> DeleteAsync(int departmentId)
         {
-            var parameter = new SqlParameter("@Id", id);
+            var parameter = new SqlParameter("@Id", departmentId);
 
-            return await _dbContext.Database.ExecuteSqlRawAsync(
+            var affectedRows = await _dbContext.Database.ExecuteSqlRawAsync(
                 "EXEC sp_Department_Delete @Id",
                 parameter);
+
+            return affectedRows > 0;
         }
 
         // GetAll
-        public async Task<IEnumerable<Department>> GetAll()
+        public async Task<IEnumerable<Department>> GetAllAsync()
         {
             return await _dbContext.Department
                 .FromSqlRaw("EXEC sp_Department_GetAll")
@@ -91,11 +97,10 @@ namespace EmployeeManagement.API.Repositories
                 .ToListAsync();
         }
 
-
         // GetById
-        public async Task<Department?> GetById(int id)
+        public async Task<Department?> GetByIdAsync(int departmentId)
         {
-            var parameter = new SqlParameter("@Id", id);
+            var parameter = new SqlParameter("@Id", departmentId);
 
             var departments = await _dbContext.Department
                 .FromSqlRaw("EXEC sp_Department_GetById @Id", parameter)
@@ -105,9 +110,8 @@ namespace EmployeeManagement.API.Repositories
             return departments.FirstOrDefault();
         }
 
-
         // GetPaged
-        public async Task<PagedResultDto<Department>> GetPaged(
+        public async Task<PagedResultDto<Department>> GetAllPagedAsync(
             string? code,
             string? name,
             bool? isActive,
@@ -136,9 +140,6 @@ namespace EmployeeManagement.API.Repositories
 
                 command.Parameters.Add(new SqlParameter(
                     "@Name", (object?)name ?? DBNull.Value));
-
-                command.Parameters.Add(new SqlParameter(
-                    "@IsActive", (object?)isActive ?? DBNull.Value));
 
                 command.Parameters.Add(new SqlParameter(
                     "@PageNumber", pageNumber));

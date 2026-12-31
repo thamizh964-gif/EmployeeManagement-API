@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace EntitiesEmployeeManagement.API.Entities
+namespace EmployeeManagement.API.Entities
 {
     [Table("Department")]
     public class Department

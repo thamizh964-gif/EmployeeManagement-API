@@ -1,23 +1,20 @@
 ﻿using EmployeeManagement.API.DTO;
 
-using EmployeeManagement.API.Entities;
-
-
-namespace EmployeeManagement.API.Interfaces
+namespace EmployeeManagement.API.Contracts
 {
     public interface IDepartmentService
     {
-        Task<int> Insert(DepartmentDTO dto);
+        Task<int> AddAsync(DepartmentDTO department);
 
-        Task<int> Update(int id, DepartmentDTO dto);
+        Task<IEnumerable<DepartmentDTO>> GetAllAsync();
 
-        Task<int> Delete(int id);
+        Task<DepartmentDTO?> GetByIdAsync(int departmentId);
 
-        Task<IEnumerable<DepartmentDTO>> GetAll();
+        Task<bool> UpdateAsync(DepartmentDTO department);
 
-        Task<DepartmentDTO?> GetById(int id);
+        Task<bool> DeleteAsync(int departmentId);
 
-        Task<PagedResultDto<DepartmentDTO>> GetPaged(
+        Task<PagedResultDto<DepartmentDTO>> GetAllPagedAsync(
             string? code,
             string? name,
             bool? isActive,

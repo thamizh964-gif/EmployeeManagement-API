@@ -1,14 +1,15 @@
 ﻿
 using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.DTO;
-using EmployeeManagement.API.Interfaces;
 using EmployeeManagement.API.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeManagement.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class DepartmentController : ControllerBase
     {
         private readonly IDepartmentService _service;
@@ -18,20 +19,19 @@ namespace EmployeeManagement.API.Controllers
             _service = service;
         }
 
-        // 1. GetAll
         [HttpGet("GetAll")]
         public async Task<IActionResult> GetAll()
         {
             try
             {
-                var result = await _service.GetAll();
+                var data = await _service.GetAllAsync();
 
                 return Ok(new ApiResponse<IEnumerable<DepartmentDTO>>
                 {
                     Success = true,
                     Message = "Departments retrieved successfully",
-                    Data = result,
-                    TotalRecords = result.Count()
+                    Data = data,
+                    TotalRecords = data.Count()
                 });
             }
             catch (Exception ex)
@@ -49,21 +49,19 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 2. GetById
         [HttpGet("GetById/{id}")]
         public async Task<IActionResult> GetById(int id)
         {
             try
             {
-                var result = await _service.GetById(id);
+                var item = await _service.GetByIdAsync(id);
 
-                if (result == null)
+                if (item == null)
                 {
                     return NotFound(new ApiResponse<string>
                     {
                         Success = false,
-                        Message = "Department not found",
-                        TotalRecords = 0
+                        Message = "Department not found"
                     });
                 }
 
@@ -71,8 +69,7 @@ namespace EmployeeManagement.API.Controllers
                 {
                     Success = true,
                     Message = "Department retrieved successfully",
-                    Data = result,
-                    TotalRecords = 1
+                    Data = item
                 });
             }
             catch (Exception ex)
@@ -90,30 +87,18 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 3. Create / Insert
         [HttpPost("Create")]
-        public async Task<IActionResult> Insert(DepartmentDTO dto)
+        public async Task<IActionResult> Create(DepartmentDTO dto)
         {
             try
             {
-                var result = await _service.Insert(dto);
-
-                if (result <= 0)
-                {
-                    return BadRequest(new ApiResponse<string>
-                    {
-                        Success = false,
-                        Message = "Department insertion failed",
-                        TotalRecords = 0
-                    });
-                }
+                var id = await _service.AddAsync(dto);
 
                 return Ok(new ApiResponse<int>
                 {
                     Success = true,
-                    Message = "Department inserted successfully",
-                    Data = result,
-                    TotalRecords = 1
+                    Message = "Department created successfully",
+                    Data = id
                 });
             }
             catch (Exception ex)
@@ -121,7 +106,7 @@ namespace EmployeeManagement.API.Controllers
                 return StatusCode(500, new ApiResponse<string>
                 {
                     Success = false,
-                    Message = "Error inserting department",
+                    Message = "Error creating department",
                     Error = new ApiError
                     {
                         Code = "500",
@@ -131,29 +116,28 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 4. Update
         [HttpPut("Update/{id}")]
         public async Task<IActionResult> Update(int id, DepartmentDTO dto)
         {
             try
             {
-                var result = await _service.Update(id, dto);
+                dto.Id = id;
 
-                if (result == 0)
+                var updated = await _service.UpdateAsync(dto);
+
+                if (!updated)
                 {
                     return NotFound(new ApiResponse<string>
                     {
                         Success = false,
-                        Message = "Department not found",
-                        TotalRecords = 0
+                        Message = "Department not found"
                     });
                 }
 
                 return Ok(new ApiResponse<string>
                 {
                     Success = true,
-                    Message = "Department updated successfully",
-                    TotalRecords = result
+                    Message = "Department updated successfully"
                 });
             }
             catch (Exception ex)
@@ -171,29 +155,26 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 5. Delete
         [HttpDelete("Delete/{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
-                var result = await _service.Delete(id);
+                var deleted = await _service.DeleteAsync(id);
 
-                if (result == 0)
+                if (!deleted)
                 {
                     return NotFound(new ApiResponse<string>
                     {
                         Success = false,
-                        Message = "Department not found",
-                        TotalRecords = 0
+                        Message = "Department not found"
                     });
                 }
 
                 return Ok(new ApiResponse<string>
                 {
                     Success = true,
-                    Message = "Department deleted successfully",
-                    TotalRecords = result
+                    Message = "Department deleted successfully"
                 });
             }
             catch (Exception ex)
@@ -211,9 +192,8 @@ namespace EmployeeManagement.API.Controllers
             }
         }
 
-        // 6. GetPaged
-        [HttpGet("GetPaged")]
-        public async Task<IActionResult> GetPaged(
+        [HttpGet("GetAllPaged")]
+        public async Task<IActionResult> GetAllPaged(
             string? code,
             string? name,
             bool? isActive,
@@ -222,17 +202,7 @@ namespace EmployeeManagement.API.Controllers
         {
             try
             {
-                if (pageNumber < 1 || pageSize < 1)
-                {
-                    return BadRequest(new ApiResponse<string>
-                    {
-                        Success = false,
-                        Message = "Invalid pagination values",
-                        TotalRecords = 0
-                    });
-                }
-
-                var result = await _service.GetPaged(
+                var result = await _service.GetAllPagedAsync(
                     code, name, isActive, pageNumber, pageSize);
 
                 return Ok(new ApiResponse<IEnumerable<DepartmentDTO>>
