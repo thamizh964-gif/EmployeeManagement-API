@@ -1,5 +1,4 @@
-﻿
-using EmployeeManagement.API.Contracts;
+﻿using EmployeeManagement.API.Contracts;
 using EmployeeManagement.API.Data;
 using EmployeeManagement.API.DTO;
 using EmployeeManagement.API.Entities;
@@ -61,16 +60,16 @@ namespace EmployeeManagement.API.Repositories
         {
             var affectedRows = await _dbContext.Database.ExecuteSqlRawAsync(
                 @"EXEC sp_Employee_Update
-            @Id,
-            @Code,
-            @Name,
-            @Email,
-            @Mobile,
-            @Salary,
-            @JoiningDate,
-            @DepartmentId,
-            @IsActive,
-            @UpdatedBy",
+                    @Id,
+                    @Code,
+                    @Name,
+                    @Email,
+                    @Mobile,
+                    @Salary,
+                    @JoiningDate,
+                    @DepartmentId,
+                    @IsActive,
+                    @UpdatedBy",
                 new SqlParameter("@Id", employee.Id),
                 new SqlParameter("@Code", employee.Code),
                 new SqlParameter("@Name", employee.Name),
@@ -128,18 +127,16 @@ namespace EmployeeManagement.API.Repositories
             int pageNumber,
             int pageSize)
         {
-            using var connection = _dbContext.Database.GetDbConnection();
+            var connection = _dbContext.Database.GetDbConnection();
 
             bool closeConnection = connection.State != ConnectionState.Open;
 
             if (closeConnection)
-            {
                 await connection.OpenAsync();
-            }
 
             try
             {
-                using var command = connection.CreateCommand();
+                await using var command = connection.CreateCommand();
 
                 command.CommandText = "sp_Employee_GetPaged";
                 command.CommandType = CommandType.StoredProcedure;
@@ -165,11 +162,12 @@ namespace EmployeeManagement.API.Repositories
                 command.Parameters.Add(
                     new SqlParameter("@PageSize", pageSize));
 
-                using var reader = await command.ExecuteReaderAsync();
+                await using var reader = await command.ExecuteReaderAsync();
 
                 var employees = new List<Employee>();
                 int totalRecords = 0;
 
+                // FIRST RESULT: EMPLOYEE LIST
                 while (await reader.ReadAsync())
                 {
                     employees.Add(new Employee
@@ -178,22 +176,37 @@ namespace EmployeeManagement.API.Repositories
                         Code = reader.GetString(1),
                         Name = reader.GetString(2),
                         Email = reader.GetString(3),
-                        Mobile = reader.IsDBNull(4) ? null : reader.GetString(4),
+
+                        Mobile = reader.IsDBNull(4)
+                            ? null
+                            : reader.GetString(4),
+
                         Salary = reader.GetDecimal(5),
                         JoiningDate = reader.GetDateTime(6),
                         DepartmentId = reader.GetInt32(7),
-                        IsActive = reader.GetBoolean(8),
-                        CreatedBy = reader.GetString(9),
-                        CreatedDate = reader.GetDateTime(10),
-                        UpdatedBy = reader.IsDBNull(11)
-                            ? null
-                            : reader.GetString(11),
-                        UpdatedDate = reader.IsDBNull(12)
-                            ? null
-                            : reader.GetDateTime(12)
-                    });
 
-                    totalRecords = reader.GetInt32(13);
+                        IsActive = reader.GetBoolean(9),
+
+                        CreatedBy = reader.GetString(10),
+                        CreatedDate = reader.GetDateTime(11),
+
+                        UpdatedBy = reader.IsDBNull(12)
+                            ? null
+                            : reader.GetString(12),
+
+                        UpdatedDate = reader.IsDBNull(13)
+                            ? null
+                            : reader.GetDateTime(13)
+                    });
+                }
+
+                // SECOND RESULT: TOTAL COUNT
+                if (await reader.NextResultAsync())
+                {
+                    if (await reader.ReadAsync())
+                    {
+                        totalRecords = reader.GetInt32(0);
+                    }
                 }
 
                 return new PagedResultDto<Employee>
@@ -205,9 +218,7 @@ namespace EmployeeManagement.API.Repositories
             finally
             {
                 if (closeConnection)
-                {
                     await connection.CloseAsync();
-                }
             }
         }
     }
