@@ -157,6 +157,9 @@ namespace EmployeeManagement.API.Repositories
                     new SqlParameter("@DepartmentId", (object?)departmentId ?? DBNull.Value));
 
                 command.Parameters.Add(
+                    new SqlParameter("@IsActive", (object?)isActive ?? DBNull.Value));
+
+                command.Parameters.Add(
                     new SqlParameter("@PageNumber", pageNumber));
 
                 command.Parameters.Add(
