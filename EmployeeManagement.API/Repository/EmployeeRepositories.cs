@@ -167,7 +167,6 @@ namespace EmployeeManagement.API.Repositories
                 var employees = new List<Employee>();
                 int totalRecords = 0;
 
-                // FIRST RESULT: EMPLOYEE LIST
                 while (await reader.ReadAsync())
                 {
                     employees.Add(new Employee
@@ -176,37 +175,18 @@ namespace EmployeeManagement.API.Repositories
                         Code = reader.GetString(1),
                         Name = reader.GetString(2),
                         Email = reader.GetString(3),
-
-                        Mobile = reader.IsDBNull(4)
-                            ? null
-                            : reader.GetString(4),
-
+                        Mobile = reader.IsDBNull(4) ? null : reader.GetString(4),
                         Salary = reader.GetDecimal(5),
                         JoiningDate = reader.GetDateTime(6),
                         DepartmentId = reader.GetInt32(7),
-
-                        IsActive = reader.GetBoolean(9),
-
-                        CreatedBy = reader.GetString(10),
-                        CreatedDate = reader.GetDateTime(11),
-
-                        UpdatedBy = reader.IsDBNull(12)
-                            ? null
-                            : reader.GetString(12),
-
-                        UpdatedDate = reader.IsDBNull(13)
-                            ? null
-                            : reader.GetDateTime(13)
+                        IsActive = reader.GetBoolean(8),
+                        CreatedBy = reader.GetString(9),
+                        CreatedDate = reader.GetDateTime(10),
+                        UpdatedBy = reader.IsDBNull(11) ? null : reader.GetString(11),
+                        UpdatedDate = reader.IsDBNull(12) ? null : reader.GetDateTime(12)
                     });
-                }
 
-                // SECOND RESULT: TOTAL COUNT
-                if (await reader.NextResultAsync())
-                {
-                    if (await reader.ReadAsync())
-                    {
-                        totalRecords = reader.GetInt32(0);
-                    }
+                    totalRecords = reader.GetInt32(13);
                 }
 
                 return new PagedResultDto<Employee>

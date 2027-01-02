@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="EmployeeManagement.API/EmployeeManagement.API.csproj" />
+  <Project Path="EmployeeManagementAPI_Test/EmployeeManagementAPI_Test.csproj" Id="d5b09bbf-9773-4cc8-be26-e670bd7955b2" />
 </Solution>
